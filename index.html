@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数独游戏</title>
+    <style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #333333 0%, #666666 100%);
+    color: #333;
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+h1 {
+    color: #f5f5f5;
+    margin-bottom: 30px;
+    font-size: 3em;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    background: linear-gradient(45deg, #555555, #999999);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-top: 20px;
+}
+
+h2 {
+    color: #fff;
+    margin-bottom: 20px;
+    font-size: 2em;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(45deg, #999999, #cccccc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.game-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 40px;
+    background: rgba(240, 240, 240, 0.95);
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+.sudoku-board {
+    margin-bottom: 25px;
+    background-color: #f5f5f5;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    border: 2px solid #e0e0e0;
+}
+
+#sudokuTable {
+    border-collapse: collapse;
+    border: 4px solid #333333;
+    background-color: #fafafa;
+}
+
+#sudokuTable td {
+    width: 55px;
+    height: 55px;
+    border: 1px solid #e0e0e0;
+    text-align: center;
+    vertical-align: middle;
+    transition: all 0.2s ease;
+}
+
+#sudokuTable input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    text-align: center;
+    font-size: 1.3em;
+    font-weight: bold;
+    color: #333;
+    background-color: transparent;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: 'Segoe UI', sans-serif;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+#sudokuTable input:focus {
+    outline: none;
+    background: linear-gradient(135deg, #444444 0%, #777777 100%);
+    color: #f5f5f5;
+    transform: scale(1.05);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+}
+
+/* 3x3宫格粗线分隔 */
+#sudokuTable td:nth-child(3n) {
+    border-right: 4px solid #555555;
+}
+
+#sudokuTable td:nth-child(3n+1) {
+    border-left: 4px solid #555555;
+}
+
+#sudokuTable tr:nth-child(3n) td {
+    border-bottom: 4px solid #555555;
+}
+
+#sudokuTable tr:nth-child(3n+1) td {
+    border-top: 4px solid #555555;
+}
+
+/* 预填数字样式 */
+#sudokuTable input.initial {
+    color: #555555;
+    font-weight: bold;
+    background: linear-gradient(135deg, #e0e0e0 0%, #cccccc 100%);
+    cursor: not-allowed;
+    text-shadow: 0 1px 1px rgba(102, 126, 234, 0.3);
+}
+
+/* 错误数字样式 */
+#sudokuTable input.error {
+    background: linear-gradient(135deg, #cccccc 0%, #e0e0e0 100%);
+    color: #666666;
+    animation: shake 0.5s;
+}
+
+/* 正确数字样式 */
+#sudokuTable input.correct {
+    background: linear-gradient(135deg, #cccccc 0%, #e0e0e0 100%);
+    color: #555555;
+    animation: pulse 0.5s;
+}
+
+/* 选中格子样式 */
+#sudokuTable input.selected {
+    background: linear-gradient(135deg, #777777 0%, #444444 100%);
+    color: white;
+    box-shadow: 0 0 20px rgba(119, 119, 119, 0.8);
+    transition: all 0.3s ease;
+}
+
+/* 草稿数字样式 */
+#sudokuTable td {
+    position: relative;
+}
+
+.draft-container {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: calc(100% - 4px);
+    height: calc(100% - 4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.draft-number {
+    display: inline-block;
+    font-size: 14px;
+    color: red;
+    font-weight: bold;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+    margin: 2px;
+    line-height: 1;
+}
+
+#sudokuTable input {
+    position: relative;
+    z-index: 2;
+    background-color: transparent;
+}
+
+/* 动画效果 */
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.controls {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+}
+
+.controls button {
+    padding: 12px 25px;
+    font-size: 1.1em;
+    font-weight: bold;
+    color: white;
+    background: linear-gradient(135deg, #444444 0%, #777777 100%);
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.controls button:hover {
+    background: linear-gradient(135deg, #777777 0%, #444444 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.controls button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.timer {
+    margin-left: 25px;
+    font-size: 1.4em;
+    font-weight: bold;
+    color: #555555;
+    background: linear-gradient(135deg, #e0e0e0 0%, #cccccc 100%);
+    padding: 10px 20px;
+    border-radius: 25px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.message {
+    font-size: 1.3em;
+    font-weight: bold;
+    padding: 15px 25px;
+    border-radius: 25px;
+    min-height: 50px;
+    margin-bottom: 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.message.success {
+    color: #555555;
+    background: linear-gradient(135deg, #cccccc 0%, #e0e0e0 100%);
+    animation: slideIn 0.5s;
+}
+
+.message.error {
+    color: #666666;
+    background: linear-gradient(135deg, #cccccc 0%, #e0e0e0 100%);
+    animation: slideIn 0.5s;
+}
+
+.message.info {
+    color: #f5f5f5;
+    background: linear-gradient(135deg, #444444 0%, #777777 100%);
+    animation: slideIn 0.5s;
+}
+
+@keyframes slideIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.leaderboard {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+#leaderboardTable {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+#leaderboardTable th,
+#leaderboardTable td {
+    padding: 15px;
+    text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+    transition: all 0.3s ease;
+}
+
+#leaderboardTable th {
+    background: linear-gradient(135deg, #444444 0%, #777777 100%);
+    color: white;
+    font-weight: bold;
+    font-size: 1.1em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+#leaderboardTable tr:nth-child(even) {
+    background: linear-gradient(135deg, #e0e0e0 0%, #cccccc 100%);
+}
+
+#leaderboardTable tr:hover {
+    background: linear-gradient(135deg, #444444 0%, #777777 100%);
+    color: white;
+    transform: scale(1.02);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+#leaderboardTable tr:first-child:hover {
+    background: linear-gradient(135deg, #444444 0%, #777777 100%);
+}
+
+.rule-section {
+    margin-bottom: 40px;
+    background: rgba(240, 240, 240, 0.95);
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(10px);
+}
+
+.rules {
+    text-align: left;
+    max-width: 800px;
+    margin: 0 auto;
+    color: #555555;
+}
+
+.rules h3 {
+    color: #444444;
+    margin-top: 30px;
+    margin-bottom: 20px;
+    font-size: 1.5em;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.rules h4 {
+    color: #555555;
+    margin-top: 20px;
+    margin-bottom: 10px;
+    font-size: 1.2em;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+}
+
+.rules p {
+    margin-bottom: 15px;
+    line-height: 1.7;
+    font-size: 1.1em;
+}
+
+.rules ul {
+    margin-left: 20px;
+    margin-bottom: 20px;
+}
+
+.rules li {
+    margin-bottom: 10px;
+    line-height: 1.7;
+    font-size: 1.1em;
+}
+
+.rules strong {
+    color: #333333;
+    font-weight: bold;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    body {
+        padding: 10px;
+    }
+    
+    .container {
+        padding: 0;
+    }
+    
+    h1 {
+        font-size: 2.2em;
+        margin-top: 10px;
+    }
+    
+    h2 {
+        font-size: 1.6em;
+    }
+    
+    .game-area {
+        padding: 20px;
+        border-radius: 10px;
+    }
+    
+    #sudokuTable td {
+        width: 45px;
+        height: 45px;
+    }
+    
+    #sudokuTable input {
+        font-size: 1.1em;
+    }
+    
+    .controls {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .controls button {
+        width: 100%;
+        max-width: 250px;
+        padding: 12px 20px;
+        font-size: 1em;
+    }
+    
+    .timer {
+        margin-left: 0;
+        margin-top: 15px;
+        font-size: 1.2em;
+        padding: 8px 15px;
+    }
+    
+    .message {
+        font-size: 1.1em;
+        padding: 12px 20px;
+    }
+    
+    .leaderboard {
+        padding: 20px;
+        border-radius: 10px;
+    }
+    
+    #leaderboardTable th,
+    #leaderboardTable td {
+        padding: 12px 8px;
+        font-size: 0.9em;
+    }
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>数独游戏</h1>
+        
+        <div class="game-area">
+            <div class="sudoku-board">
+                <table id="sudokuTable">
+                    <!-- 数独棋盘将通过JavaScript生成 -->
+                </table>
+            </div>
+            
+            <div class="controls">
+                <button id="newGameBtn">新游戏</button>
+                <button id="checkBtn">检查</button>
+                <button id="hintBtn">提示</button>
+                <button id="solveBtn">解决</button>
+                <div class="timer">时间: <span id="timer">00:00</span></div>
+            </div>
+            
+            <div class="message" id="message"></div>
+        </div>
+        
+        <div class="rule-section">
+            <h2>数独规则</h2>
+            <div class="rules">
+                <h3>基本规则</h3>
+                <h4>棋盘</h4>
+                <p>标准数独是一个 9×9 的方格盘面，被划分为 9 个 3×3 的宫（用粗线隔开）。</p>
+                
+                <h4>数字填充</h4>
+                <p>玩家需用 1~9 的数字填满所有空格。</p>
+                
+                <h4>核心限制</h4>
+                <ul>
+                    <li><strong>行规则：</strong>每一行必须包含 1~9 各一次（不重复）。</li>
+                    <li><strong>列规则：</strong>每一列必须包含 1~9 各一次（不重复）。</li>
+                    <li><strong>宫规则：</strong>每一个 3×3 的宫必须包含 1~9 各一次（不重复）。</li>
+                </ul>
+                
+                <h4>游戏流程</h4>
+                <p>盘面初始会给出部分已知数字（称为“提示数”），空格用“.”或空白表示。</p>
+                <p>玩家通过逻辑推理（而非猜测）填补所有空格。</p>
+                <p>最终填满的盘面需同时满足行、列、宫的三个限制条件。</p>
+                
+                <h4>草稿功能</h4>
+                <p>在解决数独过程中，您可以使用草稿功能记录候选数字：</p>
+                <ul>
+                    <li><strong>选中格子：</strong>点击一个空白格子将其选中（选中的格子会高亮显示）</li>
+                    <li><strong>添加草稿：</strong>按住 <strong>Shift 键</strong> 并按数字键（1-9），将该数字添加为草稿</li>
+                    <li><strong>移除草稿：</strong>再次按住 Shift 键并按相同的数字键，即可移除草稿数字</li>
+                    <li><strong>显示效果：</strong>草稿数字会以小字体显示在格子中，支持同时显示多个候选数字</li>
+                    <li><strong>主数字与草稿：</strong>当您在格子中输入主数字时，该格子的所有草稿会自动清除</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="leaderboard">
+            <h2>排行榜</h2>
+            <table id="leaderboardTable">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>玩家</th>
+                        <th>时间</th>
+                        <th>日期</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody">
+                    <!-- 排行榜数据将通过JavaScript生成 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+// 数独游戏类
+class SudokuGame {
+    constructor() {
+        this.board = [];
+        this.solution = [];
+        this.draftBoard = []; // 存储每个格子的草稿数字数组
+        this.startTime = null;
+        this.timer = null;
+        this.gameStarted = false;
+        this.leaderboard = this.getLeaderboard();
+        this.selectedCell = null; // 存储当前选中的格子坐标
+        this.init();
+    }
+    
+    // 初始化游戏
+    init() {
+        this.createBoard();
+        this.bindEvents();
+        this.updateLeaderboard();
+    }
+    
+    // 创建数独棋盘
+    createBoard() {
+        const table = document.getElementById('sudokuTable');
+        table.innerHTML = '';
+        
+        for (let row = 0; row < 9; row++) {
+            const tr = document.createElement('tr');
+            for (let col = 0; col < 9; col++) {
+                const td = document.createElement('td');
+                
+                // 创建草稿容器
+                const draftContainer = document.createElement('div');
+                draftContainer.className = 'draft-container';
+                draftContainer.dataset.row = row;
+                draftContainer.dataset.col = col;
+                
+                // 创建主输入框
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 1;
+                input.dataset.row = row;
+                input.dataset.col = col;
+                
+                // 将草稿容器和输入框添加到td中
+                td.appendChild(draftContainer);
+                td.appendChild(input);
+                
+                tr.appendChild(td);
+            }
+            table.appendChild(tr);
+        }
+        
+        this.newGame();
+    }
+    
+    // 生成新游戏
+    newGame() {
+        this.board = this.generateSudoku();
+        this.solution = this.copyBoard(this.board);
+        // 初始化草稿棋盘，每个格子都是空数组
+        this.draftBoard = Array(9).fill().map(() => Array(9).fill().map(() => []));
+        console.log('草稿板初始化完成:', this.draftBoard);
+        this.solveSudoku(this.solution);
+        this.removeNumbers(40); // 移除40个数字，生成谜题
+        this.displayBoard();
+        this.startTimer();
+        this.gameStarted = true;
+        this.clearMessage();
+    }
+    
+    // 生成完整的数独棋盘
+    generateSudoku() {
+        const board = Array(9).fill().map(() => Array(9).fill(0));
+        
+        // 填充对角线的3x3宫格
+        for (let i = 0; i < 9; i += 3) {
+            this.fillBox(board, i, i);
+        }
+        
+        // 使用回溯法填充剩余部分
+        this.solveSudoku(board);
+        return board;
+    }
+    
+    // 填充3x3宫格
+    fillBox(board, row, col) {
+        const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        this.shuffleArray(numbers);
+        
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                board[row + i][col + j] = numbers[i * 3 + j];
+            }
+        }
+    }
+    
+    // 随机打乱数组
+    shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+    
+    // 复制数独棋盘
+    copyBoard(board) {
+        return board.map(row => [...row]);
+    }
+    
+    // 解决数独（回溯法）
+    solveSudoku(board) {
+        const empty = this.findEmpty(board);
+        if (!empty) return true;
+        
+        const [row, col] = empty;
+        
+        for (let num = 1; num <= 9; num++) {
+            if (this.isValid(board, row, col, num)) {
+                board[row][col] = num;
+                
+                if (this.solveSudoku(board)) {
+                    return true;
+                }
+                
+                board[row][col] = 0;
+            }
+        }
+        
+        return false;
+    }
+    
+    // 查找空单元格
+    findEmpty(board) {
+        for (let row = 0; row < 9; row++) {
+            for (let col = 0; col < 9; col++) {
+                if (board[row][col] === 0) {
+                    return [row, col];
+                }
+            }
+        }
+        return null;
+    }
+    
+    // 检查数字是否有效
+    isValid(board, row, col, num) {
+        // 检查行
+        for (let i = 0; i < 9; i++) {
+            if (board[row][i] === num && i !== col) {
+                return false;
+            }
+        }
+        
+        // 检查列
+        for (let i = 0; i < 9; i++) {
+            if (board[i][col] === num && i !== row) {
+                return false;
+            }
+        }
+        
+        // 检查3x3宫格
+        const boxRow = Math.floor(row / 3) * 3;
+        const boxCol = Math.floor(col / 3) * 3;
+        
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                if (board[boxRow + i][boxCol + j] === num && 
+                    boxRow + i !== row && boxCol + j !== col) {
+                    return false;
+                }
+            }
+        }
+        
+        return true;
+    }
+    
+    // 移除数字生成谜题
+    removeNumbers(count) {
+        let removed = 0;
+        while (removed < count) {
+            const row = Math.floor(Math.random() * 9);
+            const col = Math.floor(Math.random() * 9);
+            
+            if (this.board[row][col] !== 0) {
+                this.board[row][col] = 0;
+                removed++;
+            }
+        }
+    }
+    
+    // 显示数独棋盘
+    displayBoard() {
+        for (let row = 0; row < 9; row++) {
+            for (let col = 0; col < 9; col++) {
+                const input = document.querySelector(`input[data-row="${row}"][data-col="${col}"]`);
+                const draftContainer = document.querySelector(`.draft-container[data-row="${row}"][data-col="${col}"]`);
+                
+                // 显示主数字
+                if (this.board[row][col] !== 0) {
+                    input.value = this.board[row][col];
+                    input.classList.add('initial');
+                    input.readOnly = true;
+                } else {
+                    input.value = '';
+                    input.classList.remove('initial', 'error', 'correct');
+                    input.readOnly = false;
+                }
+                
+                // 显示草稿数字
+                this.displayDraftNumbers(row, col, draftContainer);
+            }
+        }
+    }
+    
+    // 显示草稿数字
+    displayDraftNumbers(row, col, draftContainer) {
+        console.log('displayDraftNumbers:', row, col, draftContainer, this.draftBoard[row][col]);
+        if (!draftContainer) {
+            console.log('draftContainer不存在');
+            return;
+        }
+        
+        // 清空草稿容器
+        draftContainer.innerHTML = '';
+        
+        // 只显示草稿数组中实际存在的数字
+        this.draftBoard[row][col].forEach(num => {
+            const draftNum = document.createElement('div');
+            draftNum.className = 'draft-number';
+            draftNum.textContent = num;
+            draftContainer.appendChild(draftNum);
+        });
+    }
+    
+    // 绑定事件
+    bindEvents() {
+        // 新游戏按钮
+        document.getElementById('newGameBtn').addEventListener('click', () => {
+            this.newGame();
+        });
+        
+        // 检查按钮
+        document.getElementById('checkBtn').addEventListener('click', () => {
+            this.checkBoard();
+        });
+        
+        // 提示按钮
+        document.getElementById('hintBtn').addEventListener('click', () => {
+            this.showHint();
+        });
+        
+        // 解决按钮
+        document.getElementById('solveBtn').addEventListener('click', () => {
+            this.solveBoard();
+        });
+        
+        // 数字输入事件
+        document.getElementById('sudokuTable').addEventListener('input', (e) => {
+            if (e.target.tagName === 'INPUT' && !e.target.readOnly) {
+                this.handleInput(e.target);
+            }
+        });
+        
+        // 键盘事件 - 直接处理所有键盘事件
+        document.addEventListener('keydown', (e) => {
+            console.log('键盘事件捕获:', e.key, 'Shift键:', e.shiftKey, '目标元素:', e.target.tagName);
+            this.handleKeydown(e);
+        });
+        
+        // 格子点击事件
+        document.getElementById('sudokuTable').addEventListener('click', (e) => {
+            if (e.target.tagName === 'INPUT') {
+                // 移除之前选中的格子样式
+                if (this.selectedCell) {
+                    const prevInput = document.querySelector(`input[data-row="${this.selectedCell[0]}"][data-col="${this.selectedCell[1]}"]`);
+                    if (prevInput) {
+                        prevInput.classList.remove('selected');
+                    }
+                }
+                
+                // 设置当前选中的格子
+                const row = parseInt(e.target.dataset.row);
+                const col = parseInt(e.target.dataset.col);
+                this.selectedCell = [row, col];
+                
+                // 添加选中样式
+                e.target.classList.add('selected');
+                
+                // 确保选中的格子获得焦点
+                e.target.focus();
+            }
+        });
+    }
+    
+    // 处理输入
+    handleInput(input) {
+        const value = input.value;
+        const row = parseInt(input.dataset.row);
+        const col = parseInt(input.dataset.col);
+        
+        // 只允许输入1-9
+        if (value && !/^[1-9]$/.test(value)) {
+            input.value = '';
+            return;
+        }
+        
+        // 更新棋盘
+        this.board[row][col] = value ? parseInt(value) : 0;
+        
+        // 如果输入了主数字，清空该格子的草稿
+        if (value) {
+            this.draftBoard[row][col] = [];
+            const draftContainer = document.querySelector(`.draft-container[data-row="${row}"][data-col="${col}"]`);
+            this.displayDraftNumbers(row, col, draftContainer);
+        }
+        
+        // 不再自动结束游戏，允许继续修改
+    }
+    
+    // 处理键盘事件
+    handleKeydown(e) {
+        // 草稿功能：Shift+数字键添加/移除草稿数字
+        if (e.shiftKey) {
+            // 获取数字键码（49-57对应数字1-9）
+            const keyCode = e.keyCode || e.which;
+            const num = keyCode - 48;
+            
+            if (num >= 1 && num <= 9) {
+                e.preventDefault();
+                
+                let row, col, input;
+                
+                // 检查当前是否有选中的格子
+                if (this.selectedCell && this.selectedCell.length === 2) {
+                    [row, col] = this.selectedCell;
+                    input = document.querySelector(`input[data-row="${row}"][data-col="${col}"]`);
+                } 
+                // 如果没有选中的格子，检查事件目标是否是输入框
+                else if (e.target && e.target.tagName === 'INPUT') {
+                    row = parseInt(e.target.dataset.row);
+                    col = parseInt(e.target.dataset.col);
+                    input = e.target;
+                    
+                    // 如果找到了行和列，将其设置为选中的格子
+                    if (row !== undefined && col !== undefined) {
+                        this.selectedCell = [row, col];
+                    }
+                } 
+                // 如果没有选中的格子且事件目标不是输入框，尝试找到当前有焦点的输入框
+                else {
+                    const activeElement = document.activeElement;
+                    if (activeElement && activeElement.tagName === 'INPUT' && activeElement.dataset.row && activeElement.dataset.col) {
+                        row = parseInt(activeElement.dataset.row);
+                        col = parseInt(activeElement.dataset.col);
+                        input = activeElement;
+                        this.selectedCell = [row, col];
+                    }
+                }
+                
+                // 验证行和列是否有效
+                if (row !== undefined && col !== undefined && row >= 0 && row < 9 && col >= 0 && col < 9 && input) {
+                    // 只有可编辑格子才能添加草稿
+                    if (!input.readOnly && this.board[row][col] === 0) {
+                        const draftContainer = document.querySelector(`.draft-container[data-row="${row}"][data-col="${col}"]`);
+                        
+                        if (draftContainer) {
+                            // 切换草稿数字（存在则移除，不存在则添加）
+                            const index = this.draftBoard[row][col].indexOf(num);
+                            if (index > -1) {
+                                this.draftBoard[row][col].splice(index, 1);
+                            } else {
+                                this.draftBoard[row][col].push(num);
+                                // 按数字顺序排序
+                                this.draftBoard[row][col].sort((a, b) => a - b);
+                            }
+                            
+                            // 更新草稿显示
+                            this.displayDraftNumbers(row, col, draftContainer);
+                        }
+                    }
+                }
+            }
+        }
+        // 普通数字输入（非Shift）
+        else if (/^[1-9]$/.test(e.key)) {
+            // 允许普通数字输入，不阻止
+        }
+        // 允许删除键
+        else if (e.key === 'Backspace' || e.key === 'Delete') {
+            // 允许删除键，不阻止
+        }
+        // 阻止其他按键
+        else {
+            e.preventDefault();
+        }
+    }
+    
+    // 检查棋盘
+    checkBoard() {
+        let hasError = false;
+        
+        for (let row = 0; row < 9; row++) {
+            for (let col = 0; col < 9; col++) {
+                const input = document.querySelector(`input[data-row="${row}"][data-col="${col}"]`);
+                const value = input.value;
+                
+                input.classList.remove('error', 'correct');
+                
+                if (value) {
+                    const num = parseInt(value);
+                    if (num !== this.solution[row][col]) {
+                        input.classList.add('error');
+                        hasError = true;
+                    } else {
+                        input.classList.add('correct');
+                    }
+                }
+            }
+        }
+        
+        if (hasError) {
+            this.showMessage('存在错误，请检查！', 'error');
+        } else {
+            this.showMessage('所有数字正确！', 'success');
+        }
+    }
+    
+    // 显示提示
+    showHint() {
+        if (this.selectedCell) {
+            const [row, col] = this.selectedCell;
+            const input = document.querySelector(`input[data-row="${row}"][data-col="${col}"]`);
+            const draftContainer = document.querySelector(`.draft-container[data-row="${row}"][data-col="${col}"]`);
+            
+            // 检查是否为可编辑格子且为空
+            if (!input.readOnly && this.board[row][col] === 0) {
+                input.value = this.solution[row][col];
+                this.board[row][col] = this.solution[row][col];
+                input.classList.add('correct');
+                
+                // 清空该格子的草稿
+                this.draftBoard[row][col] = [];
+                this.displayDraftNumbers(row, col, draftContainer);
+                
+                // 检查是否完成，但不自动结束游戏，允许继续修改
+            } else if (input.readOnly) {
+                this.showMessage('这是提示数，不能再获取提示！', 'info');
+            } else {
+                this.showMessage('此格子已有数字，无法获取提示！', 'info');
+            }
+        } else {
+            this.showMessage('请先点击一个格子获取提示！', 'info');
+        }
+    }
+    
+    // 解决数独
+    solveBoard() {
+        for (let row = 0; row < 9; row++) {
+            for (let col = 0; col < 9; col++) {
+                const input = document.querySelector(`input[data-row="${row}"][data-col="${col}"]`);
+                const draftContainer = document.querySelector(`.draft-container[data-row="${row}"][data-col="${col}"]`);
+                
+                input.value = this.solution[row][col];
+                input.classList.remove('error');
+                input.classList.add('correct');
+                
+                // 清空所有草稿
+                this.draftBoard[row][col] = [];
+                this.displayDraftNumbers(row, col, draftContainer);
+            }
+        }
+        this.board = this.copyBoard(this.solution);
+        // 解决数独后不自动结束游戏，允许继续修改
+    }
+    
+    // 检查游戏是否完成
+    isGameComplete() {
+        for (let row = 0; row < 9; row++) {
+            for (let col = 0; col < 9; col++) {
+                if (this.board[row][col] === 0 || this.board[row][col] !== this.solution[row][col]) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+    
+    // 开始计时器
+    startTimer() {
+        this.stopTimer();
+        this.startTime = Date.now();
+        this.timer = setInterval(() => {
+            this.updateTimer();
+        }, 1000);
+    }
+    
+    // 停止计时器
+    stopTimer() {
+        if (this.timer) {
+            clearInterval(this.timer);
+            this.timer = null;
+        }
+    }
+    
+    // 更新计时器显示
+    updateTimer() {
+        if (!this.startTime) return;
+        
+        const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+        const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+        const seconds = (elapsed % 60).toString().padStart(2, '0');
+        document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+    }
+    
+    // 结束游戏
+    endGame() {
+        this.stopTimer();
+        this.gameStarted = false;
+        
+        const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+        const timeString = this.formatTime(elapsed);
+        
+        this.showMessage(`恭喜完成！用时 ${timeString}`, 'success');
+        this.addToLeaderboard('玩家', elapsed);
+    }
+    
+    // 格式化时间
+    formatTime(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    
+    // 获取排行榜数据
+    getLeaderboard() {
+        // 使用固定数据作为默认排行榜
+        return [
+            { name: '玩家123', time: 180, date: '2024-01-15' },
+            { name: '数独高手', time: 210, date: '2024-01-14' },
+            { name: '新手玩家', time: 245, date: '2024-01-13' },
+            { name: '解谜大师', time: 150, date: '2024-01-12' },
+            { name: 'sudokuKing', time: 195, date: '2024-01-11' }
+        ];
+    }
+    
+    // 添加到排行榜
+    addToLeaderboard(name, time) {
+        const now = new Date();
+        const date = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
+        
+        this.leaderboard.push({ name, time, date });
+        // 按时间排序
+        this.leaderboard.sort((a, b) => a.time - b.time);
+        // 只保留前10名
+        this.leaderboard = this.leaderboard.slice(0, 10);
+        
+        this.updateLeaderboard();
+    }
+    
+    // 更新排行榜显示
+    updateLeaderboard() {
+        const tbody = document.getElementById('leaderboardBody');
+        tbody.innerHTML = '';
+        
+        this.leaderboard.forEach((entry, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${entry.name}</td>
+                <td>${this.formatTime(entry.time)}</td>
+                <td>${entry.date}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+    
+    // 显示消息
+    showMessage(text, type) {
+        const message = document.getElementById('message');
+        message.textContent = text;
+        message.className = `message ${type}`;
+    }
+    
+    // 清除消息
+    clearMessage() {
+        const message = document.getElementById('message');
+        message.textContent = '';
+        message.className = 'message';
+    }
+    
+    // 复制棋盘
+    copyBoard(board) {
+        return board.map(row => [...row]);
+    }
+}
+
+// 页面加载完成后初始化游戏
+document.addEventListener('DOMContentLoaded', () => {
+    new SudokuGame();
+});
+    </script>
+</body>
+</html>
